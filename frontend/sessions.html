@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>采集记录 - B站直播数据分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <div class="logo">
+                <i class="fas fa-broadcast-tower"></i>
+                <h1>B站直播数据分析系统</h1>
+            </div>
+            <div class="header-right">
+                <nav class="nav-links">
+                    <a href="index.html" class="nav-link"><i class="fas fa-chart-line"></i> 仪表盘</a>
+                    <a href="monitor.html" class="nav-link"><i class="fas fa-satellite-dish"></i> 监控采集</a>
+                    <a href="sessions.html" class="nav-link active"><i class="fas fa-history"></i> 采集记录</a>
+                    <a href="analysis.html" class="nav-link"><i class="fas fa-chart-pie"></i> 分析报告</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- 已有采集记录 -->
+            <section class="session-section">
+                <h2 class="section-title">
+                    <i class="fas fa-history"></i>
+                    采集记录
+                    <button class="btn btn-sm" onclick="refreshSessions()" style="margin-left: 16px;">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </h2>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="sessions-header">
+                            <input type="text" id="sessionNameFilter" placeholder="搜索会话名称...">
+                            <select id="statusFilter" onchange="refreshSessions()">
+                                <option value="">全部状态</option>
+                                <option value="running">采集中</option>
+                                <option value="completed">已完成</option>
+                                <option value="stopped">已停止</option>
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="rank-table" id="sessionsTable">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>名称</th>
+                                        <th>平台</th>
+                                        <th>状态</th>
+                                        <th>开始时间</th>
+                                        <th>时长</th>
+                                        <th>弹幕</th>
+                                        <th>礼物</th>
+                                        <th>峰值在线</th>
+                                        <th>语音采集</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sessionsBody">
+                                    <tr class="empty-row">
+                                        <td colspan="11"><i class="fas fa-spinner fa-spin"></i> 加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>B站直播数据可视化分析系统 | <a href="index.html" style="color:#00a1d6;">返回仪表盘</a></p>
+        </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/pages/sessions.js"></script>
+</body>
+</html>

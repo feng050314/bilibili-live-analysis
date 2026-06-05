@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>监控采集 - B站直播数据分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="header">
+        <div class="container header-content">
+            <div class="logo">
+                <i class="fas fa-broadcast-tower"></i>
+                <h1>B站直播数据分析系统</h1>
+            </div>
+            <div class="header-right">
+                <nav class="nav-links">
+                    <a href="index.html" class="nav-link"><i class="fas fa-chart-line"></i> 仪表盘</a>
+                    <a href="monitor.html" class="nav-link active"><i class="fas fa-satellite-dish"></i> 监控采集</a>
+                    <a href="sessions.html" class="nav-link"><i class="fas fa-history"></i> 采集记录</a>
+                    <a href="analysis.html" class="nav-link"><i class="fas fa-chart-pie"></i> 分析报告</a>
+                </nav>
+                <span class="status-indicator" id="crawlStatus">
+                    <i class="fas fa-circle"></i>
+                    <span>爬虫状态：未启动</span>
+                </span>
+                <button class="btn btn-primary" id="toggleCrawl">
+                    <i class="fas fa-play"></i>
+                    启动采集
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <main class="main-content">
+        <div class="container">
+
+            <!-- 实时弹幕墙 -->
+            <section class="danmu-section" id="danmuSection" style="display:none;">
+                <h2 class="section-title">
+                    <i class="fas fa-comments"></i>
+                    实时弹幕
+                    <span class="live-badge" id="liveBadge">
+                        <i class="fas fa-circle"></i> LIVE
+                    </span>
+                </h2>
+                <div class="card">
+                    <div class="card-body">
+                        <div id="danmuWall" class="danmu-wall"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 语音采集状态 -->
+            <section class="voice-status-section" id="voiceStatusSection" style="display:none;">
+                <h2 class="section-title">
+                    <i class="fas fa-microphone"></i>
+                    语音采集
+                    <span class="live-badge voice-badge" id="voiceBadge">
+                        <i class="fas fa-circle"></i> 采集中
+                    </span>
+                </h2>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="voice-stats">
+                            <div class="voice-stat-item">
+                                <i class="fas fa-list-ol"></i>
+                                <span class="voice-stat-label">转写片段</span>
+                                <span class="voice-stat-value" id="voiceTotalSegments">0</span>
+                            </div>
+                            <div class="voice-stat-item">
+                                <i class="fas fa-clock"></i>
+                                <span class="voice-stat-label">总转写时长</span>
+                                <span class="voice-stat-value" id="voiceTotalDuration">0秒</span>
+                            </div>
+                            <div class="voice-stat-item">
+                                <i class="fas fa-tachometer-alt"></i>
+                                <span class="voice-stat-label">平均语速</span>
+                                <span class="voice-stat-value" id="voiceAvgWpm">0字/分</span>
+                            </div>
+                            <div class="voice-stat-item">
+                                <i class="fas fa-font"></i>
+                                <span class="voice-stat-label">总字数</span>
+                                <span class="voice-stat-value" id="voiceTotalWords">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 一键全站采集 -->
+            <section class="rank-section">
+                <h2 class="section-title">
+                    <i class="fas fa-globe"></i>
+                    一键全站采集
+                </h2>
+                <div class="card">
+                    <div class="card-body">
+                        <p class="section-desc">
+                            自动拉取 B站官方排行榜前 N 名热门直播间，创建采集会话并开始实时采集弹幕、礼物、热度等数据。
+                        </p>
+                        <div class="quick-actions">
+                            <div class="action-item">
+                                <label>房间数量：</label>
+                                <select id="quickTopN">
+                                    <option value="10">Top 10</option>
+                                    <option value="20">Top 20</option>
+                                    <option value="30">Top 30</option>
+                                    <option value="50" selected>Top 50</option>
+                                    <option value="100">Top 100</option>
+                                    <option value="200">Top 200</option>
+                                </select>
+                            </div>
+                            <div class="action-item">
+                                <label>会话名称：</label>
+                                <input type="text" id="quickSessionName" placeholder="不填则自动命名">
+                            </div>
+                            <button class="btn btn-primary btn-lg" id="quickStartBtn" onclick="startRankingSession()">
+                                <i class="fas fa-rocket"></i>
+                                开始全站采集
+                            </button>
+                        </div>
+                        <div id="rankingPreview" class="ranking-preview" style="display:none; margin-top: 20px;">
+                            <h3 class="preview-title"><i class="fas fa-list-ol"></i> 排行预览（加载中...）</h3>
+                            <table class="rank-table">
+                                <thead>
+                                    <tr>
+                                        <th>排名</th>
+                                        <th>主播</th>
+                                        <th>标题</th>
+                                        <th>分类</th>
+                                        <th>在线人数</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rankingPreviewBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 监控房间管理 -->
+            <section class="manage-section">
+                <h2 class="section-title">
+                    <i class="fas fa-server"></i>
+                    监控房间管理
+                </h2>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="room-manage">
+                            <div class="room-input">
+                                <input type="number" id="newRoomInput" placeholder="输入直播间号（支持短号或完整ID）">
+                                <button class="btn btn-primary" onclick="addMonitorRoom()">
+                                    <i class="fas fa-plus"></i>
+                                    添加监控
+                                </button>
+                            </div>
+                            <div class="monitor-rooms" id="monitorRoomsList">
+                                <span class="empty-tip">暂无监控房间</span>
+                            </div>
+                            <div class="room-manage-footer" id="monitorRoomsFooter" style="display:none">
+                                <button class="btn btn-outline btn-sm" onclick="clearAllMonitorRooms()">
+                                    <i class="fas fa-trash-alt"></i> 清空全部
+                                </button>
+                            </div>
+                            <!-- 历史添加房间记录 -->
+                            <div class="room-history-section" id="roomHistorySection">
+                                <div class="room-history-header" onclick="toggleRoomHistory()">
+                                    <span>
+                                        <i class="fas fa-history"></i>
+                                        历史添加记录
+                                    </span>
+                                    <span class="room-history-toggle" id="roomHistoryToggle">
+                                        <i class="fas fa-chevron-down"></i>
+                                    </span>
+                                </div>
+                                <div class="room-history-body" id="roomHistoryBody" style="display:none;">
+                                    <div class="room-history-list" id="roomHistoryList">
+                                        <span class="empty-tip">暂无历史记录</span>
+                                    </div>
+                                    <div class="room-history-actions" id="roomHistoryActions" style="display:none;">
+                                        <button class="btn btn-outline btn-sm" onclick="addAllHistoryRooms()">
+                                            <i class="fas fa-plus"></i> 一键添加全部
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <p>B站直播数据可视化分析系统 | 基于 Flask + ECharts</p>
+        </div>
+    </footer>
+
+    <!-- 脚本 -->
+    <script src="js/api.js"></script>
+    <script src="js/pages/monitor.js"></script>
+</body>
+</html>

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分析报告 - B站直播数据分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <div class="logo">
+                <i class="fas fa-broadcast-tower"></i>
+                <h1>B站直播数据分析系统</h1>
+            </div>
+            <div class="header-right">
+                <nav class="nav-links">
+                    <a href="index.html" class="nav-link"><i class="fas fa-chart-line"></i> 仪表盘</a>
+                    <a href="monitor.html" class="nav-link"><i class="fas fa-satellite-dish"></i> 监控采集</a>
+                    <a href="sessions.html" class="nav-link"><i class="fas fa-history"></i> 采集记录</a>
+                    <a href="analysis.html" class="nav-link active"><i class="fas fa-chart-pie"></i> 分析报告</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- 顶部信息栏 -->
+            <div class="analysis-header" id="analysisHeader">
+                <div class="analysis-meta" id="analysisMeta">
+                    <span class="meta-item"><i class="fas fa-clock"></i> <span id="metaDuration">--</span></span>
+                    <span class="meta-item"><i class="fas fa-eye"></i> 峰值 <span id="metaPeak">--</span></span>
+                    <span class="meta-item"><i class="fas fa-comments"></i> 弹幕 <span id="metaDanmu">--</span></span>
+                    <span class="meta-item"><i class="fas fa-gift"></i> 礼物 <span id="metaGift">--</span></span>
+                    <span class="meta-item"><i class="fas fa-ship"></i> 舰长 <span id="metaGuard">--</span></span>
+                    <span class="meta-item"><i class="fas fa-percentage"></i> 互动率 <span id="metaRate">--</span></span>
+                    <span class="meta-item interaction"><i class="fas fa-bolt"></i> 互动指数 <span id="metaInteractionIndex">--</span></span>
+                    <span class="meta-item score"><i class="fas fa-star"></i> 综合评分 <span id="metaOverallScore">--</span></span>
+                    <span class="meta-item sentiment"><i class="fas fa-face-smile"></i> 情感 <span id="metaSentiment">--</span></span>
+                    <span class="meta-item positive"><i class="fas fa-thumbs-up"></i> 正面率 <span id="metaPositiveRatio">--</span></span>
+                </div>
+            </div>
+
+            <!-- 选择会话 -->
+            <div class="session-selector-bar" id="sessionSelectorBar">
+                <div class="card">
+                    <div class="card-body" style="padding: 24px;">
+                        <div class="selector-row">
+                            <label>选择会话：</label>
+                            <select id="sessionSelect" onchange="onSessionSelect()">
+                                <option value="">-- 请选择采集会话 --</option>
+                            </select>
+                            <button class="btn btn-sm" onclick="refreshSessionSelect()">
+                                <i class="fas fa-sync-alt"></i> 刷新列表
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 报告主体（初始隐藏） -->
+            <div id="reportBody" style="display:none;">
+
+                <!-- 热度趋势（独立一行） -->
+                <section style="margin-top: 24px;">
+                    <h2 class="section-title"><i class="fas fa-chart-line"></i> 热度变化趋势</h2>
+                    <div class="card">
+                        <div class="card-body">
+                            <div id="lineChart" class="chart-container" style="height: 280px;"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 词云 + 互动占比 + 情感分布（同行） -->
+                <section style="margin-top: 24px;">
+                    <div class="charts-grid-featured">
+                        <!-- 词云突出展示 -->
+                        <div class="card" style="flex: 3;">
+                            <div class="card-header">
+                                <h3><i class="fas fa-font"></i> 弹幕词云</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="wordCloudChart" class="chart-container" style="height: 360px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- 互动类型饼图 -->
+                        <div class="card" style="flex: 2;">
+                            <div class="card-header">
+                                <h3><i class="fas fa-chart-pie"></i> 互动类型占比</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="pieChart" class="chart-container" style="height: 360px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- 情感分布饼图 -->
+                        <div class="card" style="flex: 2;">
+                            <div class="card-header">
+                                <h3><i class="fas fa-face-smile"></i> 弹幕情感分布</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="sentimentPieChart" class="chart-container" style="height: 360px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 情感变化趋势（独立一行） -->
+                <section style="margin-top: 24px;">
+                    <h2 class="section-title"><i class="fas fa-chart-line"></i> 情感变化趋势</h2>
+                    <div class="card">
+                        <div class="card-body">
+                            <div id="sentimentTrendChart" class="chart-container" style="height: 220px;"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 多维评估雷达图 -->
+                <section style="margin-top: 24px;">
+                    <h2 class="section-title"><i class="fas fa-chart-radar"></i> 多维评估雷达图</h2>
+                    <div class="card">
+                        <div class="card-body">
+                            <div id="radarChart" class="chart-container" style="height: 400px;"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 礼物排行榜（紧凑布局） -->
+                <section style="margin-top: 24px;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-gift"></i> 礼物排行榜 TOP 10</h3>
+                        </div>
+                        <div class="card-body" style="padding: 0;">
+                            <table class="rank-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>用户名</th>
+                                        <th>次数</th>
+                                        <th>总价值</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="giftRankBody">
+                                    <tr class="empty-row"><td colspan="4">暂无礼物数据</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 异常检测（增强版） -->
+                <section style="margin-top: 24px;">
+                    <h2 class="section-title"><i class="fas fa-exclamation-triangle"></i> 异常事件检测</h2>
+                    <div class="card" id="anomalyCard">
+                        <div class="card-body" id="anomalyContent">
+                            <div class="empty-tip">暂无异常数据</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 情感样例展示 -->
+                <section style="margin-top: 24px;">
+                    <h2 class="section-title"><i class="fas fa-comments"></i> 弹幕情感样例</h2>
+                    <div class="card">
+                        <div class="card-body" id="sentimentSamplesContent">
+                            <div class="empty-tip">暂无弹幕数据</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 用户画像 -->
+                <section style="margin-top: 24px;">
+                    <h2 class="section-title"><i class="fas fa-users"></i> 用户画像分析</h2>
+                    <!-- 用户参与度概览 -->
+                    <div class="user-profile-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-user-check"></i> 用户参与度</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="profile-stats-grid" id="userEngagementStats">
+                                    <div class="profile-stat-item">
+                                        <span class="profile-stat-num" id="upTotalUsers">--</span>
+                                        <span class="profile-stat-label">活跃用户</span>
+                                    </div>
+                                    <div class="profile-stat-item">
+                                        <span class="profile-stat-num" id="upLurkers">--</span>
+                                        <span class="profile-stat-label">潜水用户</span>
+                                    </div>
+                                    <div class="profile-stat-item">
+                                        <span class="profile-stat-num" id="upCasual">--</span>
+                                        <span class="profile-stat-label">普通用户</span>
+                                    </div>
+                                    <div class="profile-stat-item">
+                                        <span class="profile-stat-num" id="upActive">--</span>
+                                        <span class="profile-stat-label">活跃用户</span>
+                                    </div>
+                                    <div class="profile-stat-item highlight">
+                                        <span class="profile-stat-num" id="upHardcore">--</span>
+                                        <span class="profile-stat-label">核心用户</span>
+                                    </div>
+                                    <div class="profile-stat-item">
+                                        <span class="profile-stat-num" id="upEngagementRate">--</span>
+                                        <span class="profile-stat-label">活跃占比</span>
+                                    </div>
+                                </div>
+                                <div id="userEngagementChart" class="chart-container" style="height: 200px;"></div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-comment-dots"></i> 发言长度分布</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="profile-stats-inline">
+                                    <span><i class="fas fa-comment" style="color:#4facfe;"></i> 平均长度 <strong id="upAvgLen">--</strong> 字</span>
+                                    <span><i class="fas fa-font" style="color:#f5576c;"></i> 最长 <strong id="upMaxLen">--</strong> 字</span>
+                                </div>
+                                <div id="userLenChart" class="chart-container" style="height: 160px;"></div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-crown"></i> 付费用户</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="profile-stats-inline">
+                                    <span><i class="fas fa-ship" style="color:#ffd700;"></i> 舰长 <strong id="upGuardUsers">--</strong> 人</span>
+                                    <span><i class="fas fa-gift" style="color:#f5576c;"></i> 礼物用户 Top10</span>
+                                </div>
+                                <table class="rank-table" style="margin-top: 8px;">
+                                    <thead>
+                                        <tr><th>#</th><th>用户名</th><th>次数</th><th>总价值</th></tr>
+                                    </thead>
+                                    <tbody id="giftUserRankBody">
+                                        <tr class="empty-row"><td colspan="4">暂无数据</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 活跃用户排行榜 + 时段分布 -->
+                    <div class="user-profile-row" style="margin-top: 16px;">
+                        <div class="card" style="flex:2;">
+                            <div class="card-header">
+                                <h3><i class="fas fa-trophy"></i> 弹幕活跃用户 TOP 10</h3>
+                            </div>
+                            <div class="card-body" style="padding:0;">
+                                <table class="rank-table">
+                                    <thead>
+                                        <tr><th>#</th><th>用户名</th><th>弹幕数</th><th>均长</th></tr>
+                                    </thead>
+                                    <tbody id="topDanmuUsersBody">
+                                        <tr class="empty-row"><td colspan="4">暂无数据</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card" style="flex:3;">
+                            <div class="card-header">
+                                <h3><i class="fas fa-clock"></i> 用户参与时段分布</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="hourlyChart" class="chart-container" style="height: 200px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 语音-弹幕话题对齐分析 -->
+                <section style="margin-top: 24px;" id="voiceAlignmentSection">
+                    <h2 class="section-title">
+                        <i class="fas fa-microphone-alt"></i> 语音-弹幕话题对齐分析
+                    </h2>
+
+                    <!-- 语音概览卡片 -->
+                    <div class="voice-overview-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;">
+                        <div class="card" style="text-align: center;">
+                            <div class="card-body" style="padding: 12px;">
+                                <div style="font-size: 24px; font-weight: bold; color: #4facfe;" id="voTotalSegments">--</div>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">转写片段数</div>
+                            </div>
+                        </div>
+                        <div class="card" style="text-align: center;">
+                            <div class="card-body" style="padding: 12px;">
+                                <div style="font-size: 24px; font-weight: bold; color: #43e97b;" id="voTotalDuration">--</div>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">总转写时长(秒)</div>
+                            </div>
+                        </div>
+                        <div class="card" style="text-align: center;">
+                            <div class="card-body" style="padding: 12px;">
+                                <div style="font-size: 24px; font-weight: bold; color: #ffd700;" id="voAvgWpm">--</div>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">平均语速(字/分)</div>
+                            </div>
+                        </div>
+                        <div class="card" style="text-align: center;">
+                            <div class="card-body" style="padding: 12px;">
+                                <div style="font-size: 24px; font-weight: bold; color: #a855f7;" id="voTotalWords">--</div>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">总字数</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 话题对齐柱状图 -->
+                    <div class="card" style="margin-bottom: 16px;">
+                        <div class="card-header">
+                            <h3><i class="fas fa-chart-bar"></i> 话题重叠与扩散对比</h3>
+                        </div>
+                        <div class="card-body">
+                            <div id="voiceAlignmentChart" class="chart-container" style="height: 240px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 话题对齐表格 -->
+                    <div class="card" style="margin-bottom: 16px;">
+                        <div class="card-header">
+                            <h3><i class="fas fa-table"></i> 时间窗口话题对齐明细</h3>
+                            <div style="font-size: 12px; color: #999; margin-left: auto;">
+                                排序：<select id="alignmentSortSelect" style="font-size:12px; padding:2px 6px; border-radius:4px; border:1px solid #ddd;" onchange="onAlignmentSortChange()">
+                                    <option value="time">按时间</option>
+                                    <option value="overlap">按重叠率</option>
+                                    <option value="spread">按扩散率</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="card-body" style="padding: 0; max-height: 400px; overflow-y: auto;">
+                            <table class="rank-table" id="voiceAlignmentTable">
+                                <thead>
+                                    <tr>
+                                        <th>时间窗口</th>
+                                        <th>主播话题词</th>
+                                        <th>弹幕话题词</th>
+                                        <th>重叠词</th>
+                                        <th>重叠率</th>
+                                        <th>扩散率</th>
+                                        <th>情感对比</th>
+                                        <th>爆发</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="voiceAlignmentTableBody">
+                                    <tr class="empty-row"><td colspan="8">暂无数据</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 话题爆发时间线 -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-bolt"></i> 话题爆发时间线</h3>
+                        </div>
+                        <div class="card-body" id="topicBurstsContent">
+                            <div class="empty-tip">暂无话题爆发数据</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 无数据提示 -->
+            <div id="noDataTip" class="no-data-tip" style="display:none;">
+                <div class="card">
+                    <div class="card-body" style="text-align:center; padding: 80px 20px;">
+                        <i class="fas fa-inbox" style="font-size: 48px; color: #ddd; display:block; margin-bottom: 16px;"></i>
+                        <p style="color: #999; font-size: 16px;">该会话暂无数据，请确保采集过程中有数据写入</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>B站直播数据可视化分析系统 | <a href="index.html" style="color:#00a1d6;">返回仪表盘</a></p>
+        </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/pages/analysis.js"></script>
+</body>
+</html>

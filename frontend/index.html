@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B站直播数据分析与可视化系统</title>
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- 字体图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- 样式 -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="header">
+        <div class="container header-content">
+            <div class="logo">
+                <i class="fas fa-broadcast-tower"></i>
+                <h1>B站直播数据分析系统</h1>
+            </div>
+            <div class="header-right">
+                <nav class="nav-links">
+                    <a href="index.html" class="nav-link active"><i class="fas fa-chart-line"></i> 仪表盘</a>
+                    <a href="monitor.html" class="nav-link"><i class="fas fa-satellite-dish"></i> 监控采集</a>
+                    <a href="sessions.html" class="nav-link"><i class="fas fa-history"></i> 采集记录</a>
+                    <a href="analysis.html" class="nav-link"><i class="fas fa-chart-pie"></i> 分析报告</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <main class="main-content">
+        <div class="container">
+            <!-- 数据概览 -->
+            <section class="overview-section">
+                <h2 class="section-title">
+                    <i class="fas fa-chart-line"></i>
+                    数据概览
+                </h2>
+                <div class="overview-cards">
+                    <div class="card overview-card">
+                        <div class="card-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <i class="fas fa-tv"></i>
+                        </div>
+                        <div class="card-info">
+                            <span class="card-label">正在直播</span>
+                            <span class="card-value" id="liveRoomsCount">0</span>
+                        </div>
+                    </div>
+                    <div class="card overview-card">
+                        <div class="card-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                            <i class="fas fa-eye"></i>
+                        </div>
+                        <div class="card-info">
+                            <span class="card-label">累计观看</span>
+                            <span class="card-value" id="totalWatchers">0</span>
+                        </div>
+                    </div>
+                    <div class="card overview-card">
+                        <div class="card-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        <div class="card-info">
+                            <span class="card-label">互动总数</span>
+                            <span class="card-value" id="totalInteractions">0</span>
+                        </div>
+                    </div>
+                    <div class="card overview-card">
+                        <div class="card-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                            <i class="fas fa-sync"></i>
+                        </div>
+                        <div class="card-info">
+                            <span class="card-label">最后更新</span>
+                            <span class="card-value" id="lastUpdate">--:--:--</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 图表区域 -->
+            <section class="charts-section">
+                <!-- 分类热度柱状图（占整行） -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h3>
+                            <i class="fas fa-chart-bar"></i>
+                            直播分类热度对比
+                        </h3>
+                        <div class="card-actions">
+                            <button class="btn btn-sm" onclick="charts.bar.refresh()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="barChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 热门直播间 -->
+            <section class="rank-section">
+                <h2 class="section-title">
+                    <i class="fas fa-trophy"></i>
+                    热门直播间 TOP 10
+                </h2>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="rank-meta" id="rankMeta" style="display:none;">
+                            <span class="rank-refresh" id="rankRefresh">
+                                <i class="fas fa-sync fa-spin"></i>
+                                正在获取最新排名...
+                            </span>
+                            <span class="rank-time" id="rankTime"></span>
+                            <span class="rank-ttl" id="rankTtl"></span>
+                        </div>
+                        <table class="rank-table" id="topRoomsTable">
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>直播间标题</th>
+                                    <th>主播</th>
+                                    <th>分类</th>
+                                    <th>当前在线</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topRoomsBody">
+                                <tr class="empty-row">
+                                    <td colspan="6">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                        加载中...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <p>B站直播数据可视化分析系统 | 基于 Flask + ECharts</p>
+        </div>
+    </footer>
+
+    <!-- 脚本 -->
+    <script src="js/api.js"></script>
+    <script src="js/charts/bar.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
